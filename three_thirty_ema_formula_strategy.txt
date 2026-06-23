@@ -1,0 +1,47 @@
+//@version=5
+strategy("3 - 30 Formula ", overlay=true,process_orders_on_close = true)
+
+// Calculate the body and total height of the candle
+body_size = math.abs(close - open)
+total_size = high - low
+
+// Вчорашній максимум та мінімум
+yesterdayHigh = request.security(syminfo.tickerid, "D", high[1])
+yesterdayLow = request.security(syminfo.tickerid, "D", low[1])
+yesterdayClose = request.security(syminfo.tickerid, "D", close[1])
+
+plot(yesterdayHigh , "yesterdayHigh",color = color.red,linewidth = 1,style = plot.style_circles)
+plot(yesterdayLow , "yesterdayLow",color = color.green,linewidth = 1,style = plot.style_circles)
+plot(yesterdayClose , "yesterdayClose",color = color.yellow,linewidth = 1,style = plot.style_circles)
+
+
+// Define a strong candle as one where the body is at least 80% of the total height
+strong_candle = body_size >= 0.8 * total_size
+
+// Define the conditions for a strong green candle and a strong red candle
+buy = strong_candle and close > open and ta.crossover(ta.ema(close,3),ta.ema(close,30))
+sell = strong_candle and close < open and ta.crossunder(ta.ema(close,3),ta.ema(close,30))
+
+plot(ta.ema(close,3))
+plot(ta.ema(close,30))
+
+
+TP = 50000// input(500) * 10
+SL = 50000//input(500) * 10
+TS = 1000//input(20) * 10
+TO = 500//input(10) * 10
+CQ = 100
+
+TPP = TP > 0 ? TP : na
+SLP = SL > 0 ? SL : na
+TSP = TS > 0 ? TS : na
+TOP = TO > 0 ? TO : na
+
+if buy
+    strategy.entry('Long', strategy.long,alert_message = 'buy at '+str.tostring(strategy.position_avg_price))
+
+if sell
+    strategy.entry('Short', strategy.short,alert_message = 'sell at '+str.tostring(strategy.position_avg_price))
+
+strategy.exit('Close Short', 'Short', qty_percent=CQ, profit=TPP, loss=SLP, trail_points=TSP, trail_offset=TOP,alert_message = 'close short '+str.tostring(close))
+strategy.exit('Close Long', 'Long', qty_percent=CQ, profit=TPP, loss=SLP, trail_points=TSP, trail_offset=TOP,alert_message = 'close long '+str.tostring(close))
